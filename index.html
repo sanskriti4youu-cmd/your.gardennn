@@ -1,0 +1,521 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petal & Path</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap');
+*{box-sizing:border-box}
+body{margin:0;background:#f7f3e9;color:#394536;font-family:'DM Sans',sans-serif}
+h1,h2,h3{font-family:'Playfair Display',serif;font-weight:500}
+button{border:0;border-radius:30px;padding:12px 18px;background:#486247;color:white;font:inherit;cursor:pointer}
+button.light{background:#e5e9dc;color:#40583e}
+.screen{display:none;min-height:100vh}
+.screen.active{display:block}
+.hero{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;background:linear-gradient(#e8e9d9,#f7f3e9)}
+.hero-inner{max-width:760px}
+.eyebrow{text-transform:uppercase;letter-spacing:3px;font-size:11px;color:#78866c}
+h1{font-size:clamp(45px,9vw,78px);margin:12px 0}
+.hero p{line-height:1.7;color:#697461;max-width:500px;margin:15px auto 25px}
+.gardens{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0}
+.garden{border:1px solid #dce0d1;border-radius:18px;overflow:hidden;background:#fffaf1;cursor:pointer;text-align:left}
+.garden-art{height:135px;display:grid;place-items:center;font-size:48px}
+.garden:nth-child(1) .garden-art{background:#dce5cf}
+.garden:nth-child(2) .garden-art{background:#efd8d2}
+.garden:nth-child(3) .garden-art{background:#d7e5dc}
+.garden strong,.garden small{display:block;padding:8px 13px 0}
+.garden small{padding-top:3px;padding-bottom:13px;color:#78816f}
+#garden{height:100vh;position:relative;overflow:hidden;background:#cbd9c3}
+#scene{position:absolute;inset:0}
+#scene canvas{width:100%;height:100%;display:block}
+.hud{position:absolute;z-index:2;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px}
+.pill{padding:11px 15px;background:#fffaf0eF;border-radius:30px;font-size:13px}
+.hint{position:absolute;top:67px;left:50%;transform:translateX(-50%);background:#fffaf0df;padding:9px 14px;border-radius:20px;font-size:12px;white-space:nowrap}
+.bottom{position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:0 12px}
+#controls{position:absolute;bottom:88px;left:15px;display:none;gap:7px}
+#controls button{width:46px;height:46px;padding:0;background:#fffaf0eF;color:#40583e;font-size:20px}
+#studio{max-width:1050px;margin:auto;padding:25px 17px 45px}
+.studiohead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+.panel{background:#fffaf2;border:1px solid #e4dfd0;border-radius:20px;padding:17px}
+#canvasBouquet{height:370px;background:linear-gradient(#f2e8dd,#e8ddcf);border-radius:15px;position:relative;overflow:hidden}
+#paper{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:230px;height:190px;clip-path:polygon(15% 0,85% 0,100% 100%,0 100%);background:#e7d7c5}
+#ribbon{position:absolute;bottom:73px;left:50%;transform:translateX(-50%);width:82px;height:27px;background:#b87579;clip-path:polygon(0 0,100% 0,75% 100%,50% 65%,25% 100%)}
+#arrangement{position:absolute;inset:0}
+.bflower{position:absolute;transform:translate(-50%,-50%);font-size:36px;cursor:grab;touch-action:none;user-select:none}
+.field{margin:14px 0}
+.field label{display:block;font-size:12px;color:#71806b;margin-bottom:6px}
+input,textarea{width:100%;padding:11px;border:1px solid #ddd8ca;border-radius:10px;background:white;font:inherit}
+textarea{min-height:75px;resize:vertical}
+.options{display:flex;gap:7px;flex-wrap:wrap}
+.options button{background:#e8e9dc;color:#40583e;padding:9px 12px}
+.options button.active{background:#486247;color:white}
+.small{font-size:12px;color:#78816f;line-height:1.5}
+#inventory{display:flex;gap:7px;flex-wrap:wrap}
+#inventory button{background:#e8e9dc;color:#40583e}
+#shared{display:none;min-height:100vh;text-align:center;padding:35px 16px}
+.sharedcard{max-width:560px;margin:20px auto;background:#fffaf2;padding:22px;border-radius:22px}
+#sharedflowers{min-height:250px;background:#f0e5d9;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:25px}
+@media(max-width:700px){
+.gardens{grid-template-columns:1fr;max-width:350px;margin:20px auto}
+.garden{display:flex;align-items:center}
+.garden-art{width:100px;height:90px;flex-shrink:0}
+.layout{grid-template-columns:1fr}
+#controls{display:flex}
+#canvasBouquet{height:330px}
+}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen active">
+<div class="hero">
+<div class="hero-inner">
+<div class="eyebrow">A little place to wander</div>
+<h1>Petal <span style="color:#bd8585">&</span> Path</h1>
+<p>Walk through a garden, collect the flowers you love, and arrange them into something thoughtful.</p>
+<h3>Choose your garden</h3>
+<div class="gardens">
+<div class="garden" onclick="startGarden('meadow')">
+<div class="garden-art">🌼 🌿</div>
+<div><strong>The Meadow</strong><small>Daisies and wildflowers</small></div>
+</div>
+<div class="garden" onclick="startGarden('rose')">
+<div class="garden-art">🌹 🌷</div>
+<div><strong>The Rose Garden</strong><small>Roses and tulips</small></div>
+</div>
+<div class="garden" onclick="startGarden('spring')">
+<div class="garden-art">🌸 🌱</div>
+<div><strong>Spring Lane</strong><small>Blossoms and spring flowers</small></div>
+</div>
+</div>
+<p class="small">Pick up to 20 flowers. You can stop whenever you want.</p>
+</div>
+</div>
+</section>
+
+<section id="garden" class="screen">
+<div id="scene"></div>
+<div class="hud">
+<button class="light" onclick="goHome()">← Leave garden</button>
+<div class="pill" id="counter">Basket: 0 / 20</div>
+</div>
+<div class="hint">Tap flowers to pick · Drag to look around · Use WASD to walk</div>
+<div id="controls">
+<button onpointerdown="keys.forward=true" onpointerup="keys.forward=false">↑</button>
+<button onpointerdown="keys.left=true" onpointerup="keys.left=false">←</button>
+<button onpointerdown="keys.back=true" onpointerup="keys.back=false">↓</button>
+<button onpointerdown="keys.right=true" onpointerup="keys.right=false">→</button>
+</div>
+<div class="bottom">
+<button class="light" onclick="startGarden(gardenType)">New walk</button>
+<button onclick="openStudio()">Make my bouquet →</button>
+</div>
+</section>
+
+<section id="studio" class="screen">
+<div class="studiohead">
+<div><div class="eyebrow">Made by you</div><h2>Bouquet Studio</h2><p class="small">Tap a flower in your basket to add it. Drag flowers to arrange them.</p></div>
+<button class="light" onclick="goHome()">← Gardens</button>
+</div>
+<div class="layout">
+<div class="panel">
+<div id="canvasBouquet">
+<div id="paper"></div>
+<div id="ribbon"></div>
+<div id="arrangement"></div>
+</div>
+<p class="small">Arrange your flowers until you love your bouquet.</p>
+<div class="field"><label>Wrapping paper</label>
+<div class="options" id="papers">
+<button class="active" onclick="setPaper('#e7d7c5',this)">Linen</button>
+<button onclick="setPaper('#e8c4c5',this)">Blush</button>
+<button onclick="setPaper('#c9d4bd',this)">Sage</button>
+<button onclick="setPaper('#d8c9e4',this)">Lilac</button>
+<button onclick="setPaper('#f1e9d6',this)">Ivory</button>
+</div></div>
+<div class="field"><label>Ribbon</label>
+<div class="options">
+<button onclick="setRibbon('#b87579')">Rose</button>
+<button onclick="setRibbon('#71866b')">Sage</button>
+<button onclick="setRibbon('#b69a63')">Gold</button>
+<button onclick="setRibbon('#8b789d')">Lilac</button>
+</div></div>
+</div>
+<div class="panel">
+<h3>Your flower basket</h3>
+<div id="inventory"></div>
+<p class="small">Tap any flower to add it to your bouquet.</p>
+<div class="field"><label>Selected flower size</label>
+<input id="size" type="range" min="20" max="65" value="36" oninput="changeFlower('size',this.value)"></div>
+<div class="field"><label>Selected flower height</label>
+<input id="height" type="range" min="10" max="90" value="50" oninput="changeFlower('y',this.value)"></div>
+<div class="field"><label>To</label><input id="to" placeholder="Someone special"></div>
+<div class="field"><label>From</label><input id="from" placeholder="Your name"></div>
+<div class="field"><label>Your little note</label><textarea id="note" placeholder="Write something thoughtful..."></textarea></div>
+<button style="width:100%" onclick="shareBouquet()">Create my bouquet link ↗</button>
+<p class="small" id="status">Create a link to share your finished bouquet.</p>
+<button class="light" style="width:100%;margin-top:8px" onclick="newWalk()">Start another walk</button>
+</div>
+</div>
+</section>
+
+<section id="shared">
+<div class="eyebrow">A little something for you</div>
+<h1>A bouquet, just for you.</h1>
+<div class="sharedcard">
+<div id="sharedflowers"></div>
+<h2 id="sharedto"></h2>
+<p id="sharednote"></p>
+<p class="small" id="sharedfrom"></p>
+<button onclick="newWalk()">Make a bouquet of your own</button>
+</div>
+</section>
+</body>
+</html>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const types={
+ daisy:{emoji:'🌼',color:0xffffff},
+ tulip:{emoji:'🌷',color:0xe98e9c},
+ rose:{emoji:'🌹',color:0xc95f69},
+ poppy:{emoji:'🌺',color:0xe47c59},
+ lavender:{emoji:'💜',color:0x9b83b9},
+ blossom:{emoji:'🌸',color:0xeab2c4}
+};
+const gardens={
+ meadow:['daisy','poppy','lavender'],
+ rose:['rose','tulip','rose','lavender'],
+ spring:['blossom','tulip','daisy']
+};
+let gardenType='meadow',picked=[],bouquet=[],selected=-1;
+let scene,camera,renderer,raycaster,mouse,objects=[];
+let running=false,yaw=0,pitch=0,dragging=false,lastX=0,lastY=0;
+let keys={forward:false,back:false,left:false,right:false};
+
+function show(id){
+ document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+ $('shared').style.display='none';
+ $(id).classList.add('active');
+}
+function goHome(){running=false;show('home')}
+function newWalk(){picked=[];bouquet=[];selected=-1;show('home')}
+function startGarden(type){
+ gardenType=type;picked=[];updateCounter();show('garden');initGarden();
+}
+function updateCounter(){
+ $('counter').textContent=`Basket: ${picked.length} / 20`;
+}
+function addPicked(type){
+ if(picked.length>=20){alert('Your basket is full! You can make your bouquet now.');return}
+ picked.push(type);updateCounter();
+}
+function openStudio(){
+ running=false;show('studio');renderInventory();renderBouquet();
+}
+function makeFlower(type){
+ const g=new THREE.Group();
+ const stemMat=new THREE.MeshStandardMaterial({color:0x477347});
+ const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.85,7),stemMat);
+ stem.position.y=.42;g.add(stem);
+ const leafMat=new THREE.MeshStandardMaterial({color:0x57814d});
+ for(let s of [-1,1]){
+  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),leafMat);
+  leaf.scale.set(1.5,.35,.5);
+  leaf.position.set(s*.1,.3,0);
+  leaf.rotation.z=s*.5;g.add(leaf);
+ }
+ const head=new THREE.Group();head.position.y=.87;g.add(head);
+ const center=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),
+  new THREE.MeshStandardMaterial({color:type==='daisy'?0xe6b83e:0xb65e57}));
+ head.add(center);
+ const mat=new THREE.MeshStandardMaterial({color:types[type].color,roughness:.75});
+ if(type==='tulip'){
+  for(let i=0;i<6;i++){
+   const p=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),mat);
+   p.scale.set(.8,1.5,.65);
+   p.position.set(Math.cos(i*Math.PI/3)*.09,.06,Math.sin(i*Math.PI/3)*.09);
+   head.add(p);
+  }
+ }else if(type==='rose'){
+  for(let layer=0;layer<3;layer++){
+   for(let i=0;i<7;i++){
+    const a=i*Math.PI*2/7+layer*.35;
+    const p=new THREE.Mesh(new THREE.SphereGeometry(.105,9,7),mat);
+    p.scale.set(1.2,.8,.65);
+    p.position.set(Math.cos(a)*(.05+layer*.055),layer*.045,Math.sin(a)*(.05+layer*.055));
+    head.add(p);
+   }
+  }
+ }else if(type==='lavender'){
+  for(let i=0;i<7;i++){
+   const p=new THREE.Mesh(new THREE.SphereGeometry(.07,8,7),mat);
+   p.position.set(Math.sin(i*.5)*.04,i*.075,Math.cos(i*.5)*.04);
+   head.add(p);
+  }
+ }else{
+  const count=type==='blossom'?5:12;
+  for(let i=0;i<count;i++){
+   const a=i*Math.PI*2/count;
+   const p=new THREE.Mesh(new THREE.SphereGeometry(.075,8,7),mat);
+   p.scale.set(.8,1.35,.65);
+   p.position.set(Math.cos(a)*.17,0,Math.sin(a)*.17);
+   head.add(p);
+  }
+ }
+ g.userData.type=type;
+ g.userData.phase=Math.random()*6;
+ return g;
+}
+function initGarden(){
+ const host=$('scene');
+ host.innerHTML='';
+ if(renderer){renderer.dispose();renderer=null}
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(gardenType==='rose'?0xe7d5d1:0xcbd9c3);
+ scene.fog=new THREE.Fog(0xcbd9c3,18,65);
+ camera=new THREE.PerspectiveCamera(65,host.clientWidth/host.clientHeight,.1,100);
+ camera.position.set(0,1.65,9);
+ yaw=0;pitch=0;
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+ renderer.setSize(host.clientWidth,host.clientHeight);
+ host.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x61754a,2));
+ const sun=new THREE.DirectionalLight(0xfff1d8,2);
+ sun.position.set(-5,10,7);scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),
+  new THREE.MeshStandardMaterial({color:0x71885d,roughness:1}));
+ ground.rotation.x=-Math.PI/2;ground.position.y=-.04;scene.add(ground);
+ const path=new THREE.Mesh(new THREE.PlaneGeometry(3.5,65),
+  new THREE.MeshStandardMaterial({color:0xcbb99b,roughness:1}));
+ path.rotation.x=-Math.PI/2;path.position.set(0,.005,-12);scene.add(path);
+ for(let i=0;i<35;i++){
+  const x=(Math.random()-.5)*48,z=-Math.random()*48-2;
+  if(Math.abs(x)<3)continue;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,2.4,7),
+   new THREE.MeshStandardMaterial({color:0x765a40}));
+  trunk.position.set(x,1.2,z);scene.add(trunk);
+  const crown=new THREE.Mesh(new THREE.SphereGeometry(1.3+Math.random(),9,7),
+   new THREE.MeshStandardMaterial({color:[0x718d65,0x81966b,0x9aa77a][i%3]}));
+  crown.position.set(x,3,z);scene.add(crown);
+ }
+ objects=[];
+ const typesHere=gardens[gardenType];
+ for(let i=0;i<150;i++){
+  const side=Math.random()<.5?-1:1;
+  const x=side*(2.3+Math.random()*14);
+  const z=4-Math.random()*48;
+  const type=typesHere[Math.floor(Math.random()*typesHere.length)];
+  const f=makeFlower(type);
+  f.position.set(x,0,z);
+  f.rotation.y=Math.random()*Math.PI*2;
+  scene.add(f);objects.push(f);
+ }
+ raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
+ renderer.domElement.addEventListener('click',pickAt);
+ renderer.domElement.addEventListener('pointerdown',e=>{
+  dragging=true;lastX=e.clientX;lastY=e.clientY;
+ });
+ window.addEventListener('pointerup',()=>dragging=false);
+ renderer.domElement.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const dx=e.clientX-lastX,dy=e.clientY-lastY;
+  yaw-=dx*.004;
+  pitch=Math.max(-.7,Math.min(.7,pitch-dy*.003));
+  lastX=e.clientX;lastY=e.clientY;
+ });
+ window.onresize=()=>{
+  if(!renderer||!camera)return;
+  camera.aspect=host.clientWidth/host.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(host.clientWidth,host.clientHeight);
+ };
+ running=true;animate();
+}
+function pickAt(e){
+ if(!running)return;
+ const rect=renderer.domElement.getBoundingClientRect();
+ mouse.x=((e.clientX-rect.left)/rect.width)*2-1;
+ mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;
+ raycaster.setFromCamera(mouse,camera);
+ const hits=raycaster.intersectObjects(objects,true);
+ if(!hits.length)return;
+ let obj=hits[0].object;
+ while(obj.parent&&!obj.userData.type)obj=obj.parent;
+ if(!obj.userData.type)return;
+ addPicked(obj.userData.type);
+ scene.remove(obj);objects=objects.filter(f=>f!==obj);
+}
+function animate(){
+ if(!running)return;
+ requestAnimationFrame(animate);
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ if(keys.forward)camera.position.addScaledVector(forward,.09);
+ if(keys.back)camera.position.addScaledVector(forward,-.09);
+ if(keys.left)camera.position.addScaledVector(right,-.09);
+ if(keys.right)camera.position.addScaledVector(right,.09);
+ camera.position.x=Math.max(-18,Math.min(18,camera.position.x));
+ camera.position.z=Math.max(-48,Math.min(10,camera.position.z));
+ camera.rotation.order='YXZ';
+ camera.rotation.y=yaw;camera.rotation.x=pitch;
+ const t=performance.now()*.001;
+ objects.forEach(f=>{f.rotation.z=Math.sin(t+f.userData.phase)*.035});
+ renderer.render(scene,camera);
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='w'||e.key==='ArrowUp')keys.forward=true;
+ if(e.key==='s'||e.key==='ArrowDown')keys.back=true;
+ if(e.key==='a'||e.key==='ArrowLeft')keys.left=true;
+ if(e.key==='d'||e.key==='ArrowRight')keys.right=true;
+});
+document.addEventListener('keyup',e=>{
+ if(e.key==='w'||e.key==='ArrowUp')keys.forward=false;
+ if(e.key==='s'||e.key==='ArrowDown')keys.back=false;
+ if(e.key==='a'||e.key==='ArrowLeft')keys.left=false;
+ if(e.key==='d'||e.key==='ArrowRight')keys.right=false;
+});
+</script>
+
+<script>
+function renderInventory(){
+ const box=$('inventory');
+ box.innerHTML='';
+ if(!picked.length){
+  box.innerHTML='<p class="small">Your basket is empty. Go for a garden walk first!</p>';
+  return;
+ }
+ picked.forEach(type=>{
+  const b=document.createElement('button');
+  b.textContent=types[type].emoji+' '+type;
+  b.onclick=()=>addBouquetFlower(type);
+  box.appendChild(b);
+ });
+}
+function addBouquetFlower(type){
+ bouquet.push({
+  type,
+  x:35+Math.random()*30,
+  y:25+Math.random()*35,
+  size:36
+ });
+ renderBouquet();
+}
+function renderBouquet(){
+ const area=$('arrangement');
+ area.innerHTML='';
+ bouquet.forEach((f,i)=>{
+  const el=document.createElement('div');
+  el.className='bflower';
+  el.textContent=types[f.type].emoji;
+  el.style.left=f.x+'%';
+  el.style.top=f.y+'%';
+  el.style.fontSize=f.size+'px';
+  el.style.zIndex=Math.round(f.y);
+  el.onclick=()=>{
+   selected=i;
+   $('size').value=f.size;
+   $('height').value=f.y;
+  };
+  let moving=false;
+  el.onpointerdown=e=>{
+   moving=true;
+   selected=i;
+   el.setPointerCapture(e.pointerId);
+   const move=ev=>{
+    if(!moving)return;
+    const r=$('canvasBouquet').getBoundingClientRect();
+    f.x=Math.max(5,Math.min(95,(ev.clientX-r.left)/r.width*100));
+    f.y=Math.max(5,Math.min(90,(ev.clientY-r.top)/r.height*100));
+    el.style.left=f.x+'%';
+    el.style.top=f.y+'%';
+   };
+   el.onpointermove=move;
+   el.onpointerup=()=>{
+    moving=false;
+    el.onpointermove=null;
+   };
+  };
+  area.appendChild(el);
+ });
+}
+function changeFlower(property,value){
+ if(selected<0||!bouquet[selected])return;
+ bouquet[selected][property]=Number(value);
+ renderBouquet();
+}
+function setPaper(color,button){
+ $('paper').style.background=color;
+ document.querySelectorAll('#papers button').forEach(b=>b.classList.remove('active'));
+ if(button)button.classList.add('active');
+}
+function setRibbon(color){
+ $('ribbon').style.background=color;
+}
+function shareBouquet(){
+ const data={
+  flowers:bouquet,
+  to:$('to').value,
+  from:$('from').value,
+  note:$('note').value,
+  paper:$('paper').style.background,
+  ribbon:$('ribbon').style.background
+ };
+ const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+ const url=location.origin+location.pathname+'#bouquet='+encoded;
+ if(navigator.share){
+  navigator.share({
+   title:'A little bouquet for you',
+   text:'I made you a bouquet!',
+   url:url
+  }).catch(()=>copyBouquetLink(url));
+ }else{
+  copyBouquetLink(url);
+ }
+}
+function copyBouquetLink(url){
+ if(navigator.clipboard){
+  navigator.clipboard.writeText(url).then(()=>{
+   $('status').textContent='Your bouquet link is copied! Send it to someone special.';
+  }).catch(()=>showBouquetLink(url));
+ }else{
+  showBouquetLink(url);
+ }
+}
+function showBouquetLink(url){
+ $('status').innerHTML='';
+ const link=document.createElement('a');
+ link.href=url;
+ link.textContent='Open your bouquet link';
+ link.target='_blank';
+ $('status').appendChild(link);
+}
+function loadSharedBouquet(){
+ if(!location.hash.startsWith('#bouquet='))return;
+ try{
+  const encoded=location.hash.slice(9);
+  const data=JSON.parse(decodeURIComponent(escape(atob(encoded))));
+  $('shared').style.display='block';
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+  $('sharedflowers').innerHTML='';
+  (data.flowers||[]).forEach(f=>{
+   const flower=document.createElement('span');
+   flower.textContent=types[f.type]?.emoji||'🌸';
+   flower.style.fontSize=(f.size||36)+'px';
+   $('sharedflowers').appendChild(flower);
+  });
+  $('sharedflowers').style.background=data.paper||'#f0e5d9';
+  $('sharedto').textContent=data.to?'To '+data.to:'';
+  $('sharednote').textContent=data.note||'A little bouquet, made with care.';
+  $('sharedfrom').textContent=data.from?'With love, '+data.from:'';
+ }catch(error){
+  show('home');
+ }
+}
+window.addEventListener('load',loadSharedBouquet);
+</script>
